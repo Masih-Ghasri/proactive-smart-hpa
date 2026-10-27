@@ -1,0 +1,22 @@
+# Build outputs & container archives
+dist/
+*.tar
+*.exe
+smart-hpa-controller
+
+# IDE & editor files
+.idea/
+.vscode/
+*.swp
+
+# Python caches & virtual environments
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local kubeconfigs & scratch/personal learning helpers
+kubeconfig*.yaml
+*.kubeconfig
+visual_ml_explainer.html
+docs/PERSONAL_GUIDE_FA.md
