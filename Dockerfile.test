@@ -1,0 +1,22 @@
+FROM golang:1.25-bookworm
+
+# Install official ONNX Runtime v1.31.0 shared library (matching onnxruntime_go v1.38.0)
+ARG ORT_VERSION=1.31.0
+ARG ORT_WHL_URL=https://files.pythonhosted.org/packages/6c/44/1e9e762b95b7da0a8424913a1ed7c38cdaf88624a3c41ddba24ebac88bc9/onnxruntime-1.31.0-cp312-cp312-manylinux_2_28_x86_64.whl
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates unzip && \
+    curl -fsSL "${ORT_WHL_URL}" -o /tmp/ort.whl && \
+    unzip -j /tmp/ort.whl "onnxruntime/capi/libonnxruntime.so*" -d /usr/local/lib/ && \
+    ln -sf /usr/local/lib/libonnxruntime.so.${ORT_VERSION} /usr/local/lib/libonnxruntime.so && \
+    ldconfig && \
+    rm -rf /tmp/ort.whl /var/lib/apt/lists/*
+
+ENV ONNXRUNTIME_LIB_PATH=/usr/local/lib/libonnxruntime.so.${ORT_VERSION}
+ENV CGO_ENABLED=1
+
+WORKDIR /app
+COPY go.mod ./
+RUN go mod download
+
+COPY . .
+CMD ["go", "test", "-v", "-bench=.", "./pkg/predictor/..."]
