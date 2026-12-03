@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: smart-hpa-system
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smart-hpa-model
+  namespace: smart-hpa-system
+binaryData:
+  model.onnx: CAcSCHNrbDJvbm54GgYxLjIwLjAiB2FpLm9ubngoADIAOt4BCoIBCgtmbG9hdF9pbnB1dBIIdmFyaWFibGUaD0xpbmVhclJlZ3Jlc3NvciIPTGluZWFyUmVncmVzc29yKiUKDGNvZWZmaWNpZW50cz3cToI9PZjEtjw9eVWqvD12Oyk9oAEGKhQKCmludGVyY2VwdHM93nsaRKABBjoKYWkub25ueC5tbBIgMTMwYTkzZDA3OThiNDMzZWJlYmE3MDI1NGE5NzNkNjBaGwoLZmxvYXRfaW5wdXQSDAoKCAESBgoACgIIBGIYCgh2YXJpYWJsZRIMCgoIARIGCgAKAggBQg4KCmFpLm9ubngubWwQAUIECgAQDEIECgAQDA==
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: smart-hpa-controller
+  namespace: smart-hpa-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: smart-hpa-controller-role
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: smart-hpa-controller-binding
+subjects:
+  - kind: ServiceAccount
+    name: smart-hpa-controller
+    namespace: smart-hpa-system
+roleRef:
+  kind: ClusterRole
+  name: smart-hpa-controller-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: smart-hpa-mlops-role
+  namespace: smart-hpa-system
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: smart-hpa-mlops-binding
+  namespace: smart-hpa-system
+subjects:
+  - kind: ServiceAccount
+    name: smart-hpa-controller
+    namespace: smart-hpa-system
+roleRef:
+  kind: Role
+  name: smart-hpa-mlops-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smart-hpa-controller
+  namespace: smart-hpa-system
+  labels:
+    app: smart-hpa-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smart-hpa-controller
+  template:
+    metadata:
+      labels:
+        app: smart-hpa-controller
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: smart-hpa-controller
+      containers:
+        - name: controller
+          image: smart-hpa-controller:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: metrics
+              containerPort: 8080
+          args:
+            - "--prom-url=http://prometheus-stack-kube-prom-prometheus.monitoring.svc.cluster.local:9090"
+            - "--namespace=boutique"
+            - "--controller-namespace=smart-hpa-system"
+            - "--model=/app/models/model.onnx"
+            - "--interval=15s"
+            - "--min-replicas=1"
+            - "--max-replicas=5"
+            - "--target-util=0.70"
+            - "--stabilization-window=45s"
+            - "--drift-threshold=0.20"
+            - "--enable-retrain=true"
+            - "--trainer-image=smart-hpa-trainer:v1"
+            - "--model-configmap=smart-hpa-model"
+            - "--dry-run=true"
+          volumeMounts:
+            - name: model-volume
+              mountPath: /app/models
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+      volumes:
+        - name: model-volume
+          configMap:
+            name: smart-hpa-model
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: smart-hpa-metrics
+  namespace: smart-hpa-system
+  labels:
+    app: smart-hpa-controller
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+spec:
+  type: NodePort
+  selector:
+    app: smart-hpa-controller
+  ports:
+    - name: metrics
+      port: 8080
+      targetPort: 8080
+      nodePort: 30085
