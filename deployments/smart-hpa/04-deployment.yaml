@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smart-hpa-controller
+  namespace: smart-hpa-system
+  labels:
+    app: smart-hpa-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smart-hpa-controller
+  template:
+    metadata:
+      labels:
+        app: smart-hpa-controller
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: smart-hpa-controller
+      containers:
+        - name: controller
+          image: smart-hpa-controller:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: metrics
+              containerPort: 8080
+          args:
+            - "--prom-url=http://prometheus-stack-kube-prom-prometheus.monitoring.svc.cluster.local:9090"
+            - "--namespace=boutique"
+            - "--controller-namespace=smart-hpa-system"
+            - "--model=/app/models/model.onnx"
+            - "--interval=15s"
+            - "--min-replicas=1"
+            - "--max-replicas=5"
+            - "--target-util=0.70"
+            - "--stabilization-window=45s"
+            - "--drift-threshold=0.20"
+            - "--enable-retrain=true"
+            - "--trainer-image=smart-hpa-trainer:v1"
+            - "--model-configmap=smart-hpa-model"
+            - "--dry-run=true"
+          volumeMounts:
+            - name: model-volume
+              mountPath: /app/models
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+      volumes:
+        - name: model-volume
+          configMap:
+            name: smart-hpa-model
