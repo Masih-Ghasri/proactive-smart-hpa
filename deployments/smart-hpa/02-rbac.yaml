@@ -1,0 +1,48 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: smart-hpa-controller-role
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: smart-hpa-controller-binding
+subjects:
+  - kind: ServiceAccount
+    name: smart-hpa-controller
+    namespace: smart-hpa-system
+roleRef:
+  kind: ClusterRole
+  name: smart-hpa-controller-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: smart-hpa-mlops-role
+  namespace: smart-hpa-system
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: smart-hpa-mlops-binding
+  namespace: smart-hpa-system
+subjects:
+  - kind: ServiceAccount
+    name: smart-hpa-controller
+    namespace: smart-hpa-system
+roleRef:
+  kind: Role
+  name: smart-hpa-mlops-role
+  apiGroup: rbac.authorization.k8s.io
