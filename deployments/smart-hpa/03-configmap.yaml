@@ -1,0 +1,10 @@
+# Apply this file ONLY ONCE for initial bootstrap.
+# Automated Drift retraining updates this ConfigMap directly in-cluster via the Kubernetes API;
+# re-applying this file later would overwrite the retrained model with the initial v1 weights.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smart-hpa-model
+  namespace: smart-hpa-system
+binaryData:
+  model.onnx: CAcSCHNrbDJvbm54GgYxLjIwLjAiB2FpLm9ubngoADIAOt4BCoIBCgtmbG9hdF9pbnB1dBIIdmFyaWFibGUaD0xpbmVhclJlZ3Jlc3NvciIPTGluZWFyUmVncmVzc29yKiUKDGNvZWZmaWNpZW50cz3cToI9PZjEtjw9eVWqvD12Oyk9oAEGKhQKCmludGVyY2VwdHM93nsaRKABBjoKYWkub25ueC5tbBIgMTMwYTkzZDA3OThiNDMzZWJlYmE3MDI1NGE5NzNkNjBaGwoLZmxvYXRfaW5wdXQSDAoKCAESBgoACgIIBGIYCgh2YXJpYWJsZRIMCgoIARIGCgAKAggBQg4KCmFpLm9ubngubWwQAUIECgAQDEIECgAQDA==
