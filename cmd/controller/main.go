@@ -9,12 +9,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Masih-Ghasri/MlOps/pkg/controller"
-	"github.com/Masih-Ghasri/MlOps/pkg/k8s"
-	"github.com/Masih-Ghasri/MlOps/pkg/monitor"
-	"github.com/Masih-Ghasri/MlOps/pkg/predictor"
-	"github.com/Masih-Ghasri/MlOps/pkg/scaler"
-	"github.com/Masih-Ghasri/MlOps/pkg/telemetry"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/controller"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/k8s"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/monitor"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/predictor"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/scaler"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/telemetry"
 )
 
 func main() {

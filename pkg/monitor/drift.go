@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Masih-Ghasri/MlOps/pkg/scaler"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/scaler"
 )
 
 // Config defines parameters for online 5-minute prediction verification and Drift detection.

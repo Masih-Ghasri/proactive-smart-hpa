@@ -1,4 +1,4 @@
-module github.com/Masih-Ghasri/MlOps
+module github.com/Masih-Ghasri/proactive-smart-hpa
 
 go 1.25.6
 

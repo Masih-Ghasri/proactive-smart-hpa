@@ -7,8 +7,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/Masih-Ghasri/MlOps/pkg/predictor"
-	"github.com/Masih-Ghasri/MlOps/pkg/telemetry"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/predictor"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/telemetry"
 )
 
 func main() {

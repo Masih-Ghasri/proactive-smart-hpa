@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Masih-Ghasri/MlOps/pkg/predictor"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/predictor"
 )
 
 func TestFetchTrafficFeaturesMock(t *testing.T) {

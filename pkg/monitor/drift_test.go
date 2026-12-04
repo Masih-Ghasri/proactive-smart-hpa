@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Masih-Ghasri/MlOps/pkg/scaler"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/scaler"
 )
 
 func TestDriftMonitor_HealthyDoesNotTrigger(t *testing.T) {

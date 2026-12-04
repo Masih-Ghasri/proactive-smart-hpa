@@ -6,8 +6,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/Masih-Ghasri/MlOps/pkg/scaler"
-	"github.com/Masih-Ghasri/MlOps/pkg/telemetry"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/scaler"
+	"github.com/Masih-Ghasri/proactive-smart-hpa/pkg/telemetry"
 )
 
 // TelemetryProvider abstracts Prometheus metric fetching.
