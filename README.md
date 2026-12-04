@@ -246,12 +246,12 @@ docker run --rm -e PROMETHEUS_URL=http://192.168.230.11:30090 -v "${PWD}:/app" s
 
 Observed output across all 6 Go packages:
 ```text
-ok  github.com/Masih-Ghasri/MlOps/pkg/controller  0.006s   # ProactiveBorrowing, SafetyFallback, StabilizationWindow
-ok  github.com/Masih-Ghasri/MlOps/pkg/k8s         0.013s   # SkipsZeroReplicas (loadgenerator guard)
-ok  github.com/Masih-Ghasri/MlOps/pkg/monitor     0.005s   # Healthy, Drift+Cooldown, Metrics, OutageBound+Reset
-ok  github.com/Masih-Ghasri/MlOps/pkg/predictor   0.083s   # TestPredictMatchesModel (1038.01 mCPU), TestReload
-ok  github.com/Masih-Ghasri/MlOps/pkg/scaler      0.005s   # Normal, Borrowing, PartialBorrowWhenExhausted
-ok  github.com/Masih-Ghasri/MlOps/pkg/telemetry   0.083s   # Mocked PromQL + Live Cluster Prometheus->ONNX
+ok  github.com/Masih-Ghasri/proactive-smart-hpa/pkg/controller  0.006s   # ProactiveBorrowing, SafetyFallback, StabilizationWindow
+ok  github.com/Masih-Ghasri/proactive-smart-hpa/pkg/k8s         0.013s   # SkipsZeroReplicas (loadgenerator guard)
+ok  github.com/Masih-Ghasri/proactive-smart-hpa/pkg/monitor     0.005s   # Healthy, Drift+Cooldown, Metrics, OutageBound+Reset
+ok  github.com/Masih-Ghasri/proactive-smart-hpa/pkg/predictor   0.083s   # TestPredictMatchesModel (1038.01 mCPU), TestReload
+ok  github.com/Masih-Ghasri/proactive-smart-hpa/pkg/scaler      0.005s   # Normal, Borrowing, PartialBorrowWhenExhausted
+ok  github.com/Masih-Ghasri/proactive-smart-hpa/pkg/telemetry   0.083s   # Mocked PromQL + Live Cluster Prometheus->ONNX
 
 BenchmarkPredict-12   580220   1844 ns/op   264 B/op   14 allocs/op
 ```
