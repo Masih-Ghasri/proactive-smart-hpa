@@ -20,3 +20,4 @@ kubeconfig*.yaml
 *.kubeconfig
 visual_ml_explainer.html
 docs/PERSONAL_GUIDE_FA.md
+paper_private/
