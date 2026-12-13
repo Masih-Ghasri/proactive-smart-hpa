@@ -38,6 +38,8 @@ type Config struct {
 	MaxGrowthFactor     float64       // Upper clamp for proactive scaling ratio (e.g., 4.0)
 	StabilizationWindow time.Duration // Cooldown before allowing scale-down (e.g., 45s)
 	DryRun              bool          // If true, logs decisions without mutating K8s Deployments
+	DisableProactive    bool          // If true, skips ONNX forecasting (growthFactor=1.0, B2 ablation)
+	DisableBorrowing    bool          // If true, disables Smart HPA Algorithm 2 quota borrowing (B3 ablation)
 }
 
 // ReconcileResult summarizes one 15-second control loop execution.
@@ -118,19 +120,24 @@ func (r *Reconciler) ReconcileOnce(ctx context.Context) (ReconcileResult, error)
 	growthFactor := 1.0
 	var predictedTotal float64
 
-	features, featErr := r.telemetry.FetchTrafficFeatures(ctx)
-	if featErr != nil {
-		mode = "REACTIVE_FALLBACK"
-		log.Printf("[SAFETY GUARD] Traffic fetch failed (%v); falling back to reactive CPU", featErr)
+	if r.cfg.DisableProactive {
+		mode = "REACTIVE_ONLY"
+		predictedTotal = actualTotal
 	} else {
-		pred, predErr := r.predictor.Predict(features.Current, features.Lag1m, features.Lag2m, features.Slope)
-		predictedTotal = float64(pred)
-		if predErr != nil || math.IsNaN(predictedTotal) || math.IsInf(predictedTotal, 0) ||
-			predictedTotal <= 0 || predictedTotal > r.cfg.MaxSafeClusterCPU {
+		features, featErr := r.telemetry.FetchTrafficFeatures(ctx)
+		if featErr != nil {
 			mode = "REACTIVE_FALLBACK"
-			log.Printf("[SAFETY GUARD] Invalid ONNX prediction (%.2f, err=%v); falling back to reactive CPU", predictedTotal, predErr)
-		} else if actualTotal > 10.0 {
-			growthFactor = clamp(predictedTotal/actualTotal, r.cfg.MinGrowthFactor, r.cfg.MaxGrowthFactor)
+			log.Printf("[SAFETY GUARD] Traffic fetch failed (%v); falling back to reactive CPU", featErr)
+		} else {
+			pred, predErr := r.predictor.Predict(features.Current, features.Lag1m, features.Lag2m, features.Slope)
+			predictedTotal = float64(pred)
+			if predErr != nil || math.IsNaN(predictedTotal) || math.IsInf(predictedTotal, 0) ||
+				predictedTotal <= 0 || predictedTotal > r.cfg.MaxSafeClusterCPU {
+				mode = "REACTIVE_FALLBACK"
+				log.Printf("[SAFETY GUARD] Invalid ONNX prediction (%.2f, err=%v); falling back to reactive CPU", predictedTotal, predErr)
+			} else if actualTotal > 10.0 {
+				growthFactor = clamp(predictedTotal/actualTotal, r.cfg.MinGrowthFactor, r.cfg.MaxGrowthFactor)
+			}
 		}
 	}
 
@@ -140,8 +147,13 @@ func (r *Reconciler) ReconcileOnce(ctx context.Context) (ReconcileResult, error)
 		states[i].ProjectedCPU = actualSvcCPU * growthFactor
 	}
 
-	// Run Smart HPA Algorithms 1 & 2.
-	decisions := scaler.Reconcile(states)
+	// Run Smart HPA Algorithms 1 & 2 (or Algorithm 1 only when DisableBorrowing is set).
+	var decisions []scaler.ScalingDecision
+	if r.cfg.DisableBorrowing {
+		decisions = scaler.ReconcileWithoutBorrowing(states)
+	} else {
+		decisions = scaler.Reconcile(states)
+	}
 	now := r.nowFunc()
 
 	for i, d := range decisions {

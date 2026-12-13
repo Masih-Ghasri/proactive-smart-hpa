@@ -34,6 +34,8 @@ func main() {
 	trainerImage := flag.String("trainer-image", "smart-hpa-trainer:v1", "Container image for automated retraining Job")
 	modelConfigMap := flag.String("model-configmap", "smart-hpa-model", "ConfigMap name storing model.onnx")
 	dryRun := flag.Bool("dry-run", false, "Log scaling decisions without mutating Kubernetes Deployments")
+	disableProactive := flag.Bool("disable-proactive", false, "Disable ONNX proactive forecasting (B2: Reactive Smart HPA)")
+	disableBorrowing := flag.Bool("disable-borrowing", false, "Disable Smart HPA quota borrowing (B3: Proactive HPA without borrowing)")
 	flag.Parse()
 
 	if err := predictor.InitEnvironment(""); err != nil {
@@ -62,6 +64,8 @@ func main() {
 			TargetUtilPct:       *targetUtil,
 			StabilizationWindow: *stabilization,
 			DryRun:              *dryRun,
+			DisableProactive:    *disableProactive,
+			DisableBorrowing:    *disableBorrowing,
 		},
 		promClient,
 		pred,
@@ -100,8 +104,8 @@ func main() {
 		log.Println("[DriftDetector] Cleared stale forecast buffer after HotReload")
 	})
 
-	log.Printf("[SmartHPA] Controller started | ns=%s | interval=%s | dryRun=%v | retrain=%v | model=%s",
-		*namespace, *interval, *dryRun, *enableRetrain, *modelPath)
+	log.Printf("[SmartHPA] Controller started | ns=%s | interval=%s | dryRun=%v | retrain=%v | proactive=%v | borrowing=%v | model=%s",
+		*namespace, *interval, *dryRun, *enableRetrain, !*disableProactive, !*disableBorrowing, *modelPath)
 
 	ticker := time.NewTicker(*interval)
 	defer ticker.Stop()
