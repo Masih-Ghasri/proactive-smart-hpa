@@ -49,6 +49,29 @@ func ComputeDesiredReplicas(s ServiceState) int32 {
 	return dr
 }
 
+// ReconcileWithoutBorrowing executes Algorithm 1 only, clamping each service strictly to its
+// baseline [MinReplicas, MaxReplicas] without cross-service quota borrowing (used for B3 ablation).
+func ReconcileWithoutBorrowing(services []ServiceState) []ScalingDecision {
+	decisions := make([]ScalingDecision, len(services))
+	for i, s := range services {
+		dr := ComputeDesiredReplicas(s)
+		feasible := dr
+		if feasible > s.MaxReplicas {
+			feasible = s.MaxReplicas
+		}
+		decisions[i] = ScalingDecision{
+			Name:               s.Name,
+			CurrentReplicas:    s.CurrentReplicas,
+			DesiredReplicas:    dr,
+			FeasibleReplicas:   feasible,
+			UpdatedMaxReplicas: s.MaxReplicas,
+			BorrowedReplicas:   0,
+			Action:             determineAction(s.CurrentReplicas, feasible),
+		}
+	}
+	return decisions
+}
+
 // Reconcile executes Smart HPA Algorithm 1 (decentralized) and, when any service hits maxReplicas,
 // triggers Algorithm 2 (centralized Adaptive Resource Manager) to borrow spare capacity.
 func Reconcile(services []ServiceState) []ScalingDecision {
