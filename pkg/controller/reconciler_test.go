@@ -150,3 +150,40 @@ func TestReconciler_StabilizationWindow(t *testing.T) {
 		t.Fatalf("expected scale down to 1 after window, got %+v (scaled=%d)", res3.Decisions[0], k8s.scaled["frontend"])
 	}
 }
+
+func TestReconciler_AblationDisableProactiveAndBorrowing(t *testing.T) {
+	tel := &mockTelemetry{
+		features: telemetry.TrafficFeatures{Current: 6000, Lag1m: 5000, Lag2m: 4500, Slope: 1000},
+		perSvc: map[string]float64{
+			"frontend":  250, // Reactive DR=ceil(250/70)=4; Proactive 2x DR=ceil(500/70)=8
+			"adservice": 50,
+		},
+	}
+	pred := &mockPredictor{val: 600} // 2.0x growth
+	baseStates := []scaler.ServiceState{
+		{Name: "frontend", CurrentReplicas: 1, MinReplicas: 1, MaxReplicas: 5, ResReqMillicores: 100, TargetUtilPct: 0.70},
+		{Name: "adservice", CurrentReplicas: 1, MinReplicas: 1, MaxReplicas: 5, ResReqMillicores: 200, TargetUtilPct: 0.70},
+	}
+
+	// B2: DisableProactive=true -> REACTIVE_ONLY, growth=1.0, frontend scales to 4 (not 8).
+	k8sB2 := &mockCluster{states: baseStates, scaled: make(map[string]int32)}
+	rB2 := NewReconciler(Config{Namespace: "boutique", DisableProactive: true}, tel, pred, k8sB2)
+	resB2, err := rB2.ReconcileOnce(context.Background())
+	if err != nil {
+		t.Fatalf("B2 failed: %v", err)
+	}
+	if resB2.Mode != "REACTIVE_ONLY" || resB2.GrowthFactor != 1.0 || k8sB2.scaled["frontend"] != 4 {
+		t.Fatalf("expected B2 REACTIVE_ONLY frontend=4, got mode=%s growth=%.2f scaled=%d", resB2.Mode, resB2.GrowthFactor, k8sB2.scaled["frontend"])
+	}
+
+	// B3: DisableBorrowing=true -> PROACTIVE_ONNX, growth=2.0, DR=8, but capped strictly at maxR=5.
+	k8sB3 := &mockCluster{states: baseStates, scaled: make(map[string]int32)}
+	rB3 := NewReconciler(Config{Namespace: "boutique", DisableBorrowing: true}, tel, pred, k8sB3)
+	resB3, err := rB3.ReconcileOnce(context.Background())
+	if err != nil {
+		t.Fatalf("B3 failed: %v", err)
+	}
+	if resB3.Mode != "PROACTIVE_ONNX" || k8sB3.scaled["frontend"] != 5 {
+		t.Fatalf("expected B3 PROACTIVE_ONNX frontend capped at 5, got mode=%s scaled=%d", resB3.Mode, k8sB3.scaled["frontend"])
+	}
+}
