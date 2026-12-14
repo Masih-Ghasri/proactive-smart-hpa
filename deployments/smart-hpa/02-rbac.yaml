@@ -1,23 +1,25 @@
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+kind: Role
 metadata:
-  name: smart-hpa-controller-role
+  name: smart-hpa-boutique-scaler
+  namespace: boutique
 rules:
   - apiGroups: ["apps"]
     resources: ["deployments", "deployments/scale"]
     verbs: ["get", "list", "watch", "update", "patch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+kind: RoleBinding
 metadata:
-  name: smart-hpa-controller-binding
+  name: smart-hpa-boutique-scaler-binding
+  namespace: boutique
 subjects:
   - kind: ServiceAccount
     name: smart-hpa-controller
     namespace: smart-hpa-system
 roleRef:
-  kind: ClusterRole
-  name: smart-hpa-controller-role
+  kind: Role
+  name: smart-hpa-boutique-scaler
   apiGroup: rbac.authorization.k8s.io
 ---
 apiVersion: rbac.authorization.k8s.io/v1
