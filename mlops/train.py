@@ -1,7 +1,7 @@
 import os
 import csv
 import numpy as np
-from sklearn.linear_model import LinearRegression
+from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_squared_error
 from skl2onnx import convert_sklearn
 from skl2onnx.common.data_types import FloatTensorType
@@ -50,9 +50,10 @@ def main():
 
     print(f"[*] Train set: {len(X_train)} samples | Test set: {len(X_test)} samples (Unseen future)")
 
-    # 2. Fit Linear Regression model
-    print("[*] Training Linear Regression model...")
-    model = LinearRegression()
+    # 2. Fit Ridge Regression (L2-regularized linear model) to prevent multicollinearity
+    #    weight explosion caused by traffic_slope = traffic_current - traffic_lag_1m.
+    print("[*] Training Ridge Regression model (alpha=1e4)...")
+    model = Ridge(alpha=1e4)
     model.fit(X_train, y_train)
 
     print("\n--- Model Parameters Discovered ---")
