@@ -28,7 +28,7 @@ spec:
             - name: metrics
               containerPort: 8080
           args:
-            - "--prom-url=http://prometheus-stack-kube-prom-prometheus.monitoring.svc.cluster.local:9090"
+            - "--prom-url=http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"
             - "--namespace=boutique"
             - "--controller-namespace=smart-hpa-system"
             - "--model=/app/models/model.onnx"
