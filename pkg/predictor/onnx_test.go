@@ -28,13 +28,13 @@ func TestPredictMatchesModel(t *testing.T) {
 	defer p.Close()
 
 	// Exact sample: traffic_now=5800, lag1=5000, lag2=4500, slope=+800
-	// Expected from model.onnx coefficients: ~1037.92 mCPU
+	// Expected from 6-node Ridge model.onnx coefficients: ~1593.25 mCPU
 	pred, err := p.Predict(5800, 5000, 4500, 800)
 	if err != nil {
 		t.Fatalf("Predict failed: %v", err)
 	}
 
-	expected := float32(1037.92)
+	expected := float32(1593.25)
 	if math.Abs(float64(pred-expected)) > 1.0 {
 		t.Fatalf("unexpected prediction: got %.4f, want ~%.2f", pred, expected)
 	}
