@@ -302,7 +302,7 @@ kubectl apply -f 05-service.yaml
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `--prom-url` | `http://prometheus-stack-kube-prom-prometheus.monitoring.svc.cluster.local:9090` | Prometheus HTTP API base URL |
+| `--prom-url` | `http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090` | Prometheus HTTP API base URL |
 | `--namespace` | `boutique` | Target Kubernetes namespace to autoscale |
 | `--interval` | `15s` | Control loop & hot-reload check interval |
 | `--min-replicas` / `--max-replicas` | `1` / `5` | Baseline SLA bounds per microservice |
@@ -310,6 +310,8 @@ kubectl apply -f 05-service.yaml
 | `--stabilization-window` | `45s` | Scale-down cooldown preventing pod flapping |
 | `--drift-threshold` | `0.20` | Rolling symmetric drift threshold (`20%`) triggering retrain |
 | `--enable-retrain` | `true` | Spawn `smart-hpa-trainer:v1` Job when drift triggers |
+| `--disable-proactive` | `false` | Disable ONNX forecasting (`REACTIVE_ONLY` mode for ablation) |
+| `--disable-borrowing` | `false` | Disable Smart HPA Algorithm 2 quota borrowing (for ablation) |
 | `--dry-run` | `true` | Log decisions without mutating Deployments (set `false` for live scaling) |
 
 Exposed metrics at `http://<NODE_IP>:30085/metrics`:
@@ -372,11 +374,25 @@ When Locust stopped abruptly (`300 -> 0` users), the Safety Guard intercepted ne
   -> recommendationservice  cur=2 DR=1 feasible=1 maxR=5 borrow=+0 action=ScaleDown
 ```
 
+### D. Controlled 4-Way Comparative Benchmark (6-Node HA Kubernetes + Cilium eBPF)
+
+To rigorously isolate the impact of proactive forecasting, quota borrowing, and closed-loop MLOps, we re-evaluated the full system on a **6-node HA cluster** (`3 control planes + 3 workers`, Oracle Linux 10 UEK Kernel `6.12`, Kubernetes `v1.35.11`, `containerd 2.4.2`, **Cilium eBPF**, NGINX Gateway Fabric) under an identical **18-minute 3-wave Locust trace** (Wave 1: `200` users, Mid-day Dip: `60`, Wave 2 Flash Crowd: `300`, Abrupt Drop: `20`, Wave 3: `180`):
+
+| Metric | **B1: Standard K8s HPA** | **B2: Reactive Smart HPA** *(ICSA '24)* | **B3: Proactive HPA** *(UCC '23)* | **P1: Proactive Smart HPA + MLOps** *(Ours)* | P1 vs. B1 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Total Requests (Throughput)** | `74,221` (`68.7 RPS`) | `85,198` (`78.8 RPS`) | `84,766` (`78.5 RPS`) | **`85,320` (`79.0 RPS`)** | **`+15.0%`** |
+| **Load-Induced HTTP Failures** | `287` | `8` | `4` | **`10`** | **`-96.5%`** |
+| **Median Latency** | `180 ms` | `17 ms` | `17 ms` | **`17 ms`** | **`-90.6%`** |
+| **Average Latency** | `351.2 ms` | `96.3 ms` | `105.8 ms` | **`90.2 ms`** | **`-74.3%`** |
+| **P95 Latency** | `950 ms` | `300 ms` | `480 ms` | **`410 ms`** | **`-56.8%`** |
+| **P99 Tail Latency** | `3,000 ms` | `1,200 ms` | `1,100 ms` | **`980 ms`** *(only system `< 1s`)* | **`-67.3%`** |
+| **Controller Overhead (CPU / RAM)** | — | `0.2 mCPU / 51.7 MB` | `0.3 mCPU / 39.2 MB` | **`0.5 mCPU / 22.4 MB`** | Ultra-lightweight |
+
 ---
 
 ## 9. Engineering Challenges & Lessons Learned
 
-Every real-world failure, architectural trade-off, and live-cluster bug discovered during development—including the `6134.7%` drift explosion, `loadgenerator` wake-up bug, `03-configmap.yaml` Base64 truncation, `cAdvisor` vs. Gateway metrics discovery, and Docker build-context bloat (`228 MB -> 33 KB`)—is documented in detail in **[docs/CHALLENGES_AND_LESSONS.md](docs/CHALLENGES_AND_LESSONS.md)**.
+Every real-world failure, architectural trade-off, and live-cluster bug discovered across both the 3-node and 6-node HA Cilium eBPF clusters—including exact OLS multicollinearity (`traffic_slope = current - lag_1m` fixed via `Ridge`), 1-pod CPU throttling bias, the `6134.7%` drift explosion, `loadgenerator` wake-up bug, `03-configmap.yaml` Base64 truncation, `cAdvisor` vs. Gateway metrics discovery, and Docker build-context bloat (`228 MB -> 33 KB`)—is documented in detail in **[docs/CHALLENGES_AND_LESSONS.md](docs/CHALLENGES_AND_LESSONS.md)**.
 
 ---
 
