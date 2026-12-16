@@ -143,3 +143,26 @@ Applied `04-deployment.yaml` explicitly (leaving `03-configmap.yaml` untouched),
 
 ### Chosen Solution
 Exposed controller metrics on a dedicated `NodePort: 30085` (`05-service.yaml`) and verified exact cluster service names via `kubectl get svc -A | grep -i prometheus` before deploying.
+
+---
+
+## 12. Exact Feature Multicollinearity in OLS (`traffic_slope = current - lag_1m`)
+
+### What Happened
+During migration and re-evaluation on a 6-node HA Kubernetes cluster (`v1.35.11`, `containerd 2.4.2`, `Cilium eBPF`), training standard Ordinary Least Squares (`LinearRegression`) on 93 paired samples caused severe numerical instability: the fitted weights exploded to `[-1320.5, +1320.6, -0.058, +1320.6]`, producing catastrophic negative predictions (`-5269 mCPU`) under small telemetry jitter.
+
+### Root Cause
+Because `traffic_slope` is defined as `traffic_current - traffic_lag_1m`, the 4-feature matrix $X$ is **rank-deficient** (exact linear dependence $x_4 = x_1 - x_2$), making $X^\top X$ singular in float32/float64 OLS.
+
+### Chosen Solution
+Replaced `LinearRegression()` with **L2-regularized Ridge Regression (`Ridge(alpha=1e4)`)** in `mlops/train.py`. Ridge eliminates multicollinearity weight explosion (`W = [0.0558, 0.0210, -0.0583, 0.0351]`), preserves linear extrapolation under unseen traffic surges, and exports to the **exact same 286-byte ONNX `LinearRegressor` artifact** with zero changes to the Go CGo inference engine.
+
+---
+
+## 13. Single-Replica CPU Throttling Bias During `--dry-run` Offline Collection
+
+### What Happened
+Collecting training telemetry while the controller was in `--dry-run=true` kept bottlenecked microservices (`frontend`, `currencyservice`) pinned at `1` replica with a `200m` CPU limit. Under 120–250 Locust users, total cluster CPU plateaued due to cgroups CPU throttling rather than reflecting true unthrottled demand, biasing the offline regression intercept upward.
+
+### Chosen Solution
+Collect baseline training telemetry under **unthrottled autoscaling** (e.g., during reactive scaling or pre-scaled replicas) so Prometheus captures the true physical CPU-to-network-packet slope across idle, moderate, and peak load regimes before deploying proactive forecasting.
