@@ -6,6 +6,7 @@
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-Gateway%20API%20%7C%20client--go-326CE5?style=flat&logo=kubernetes&logoColor=white)](https://kubernetes.io)
 [![Prometheus](https://img.shields.io/badge/Telemetry-Prometheus%20%7C%20Locust-E6522C?style=flat&logo=prometheus&logoColor=white)](https://prometheus.io)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25698335.svg)](https://doi.org/10.5281/zenodo.25698335)
 
 **Proactive Smart HPA** is a production-grade, closed-loop MLOps Kubernetes autoscaler written in **Go** and **Python**, synthesizing two peer-reviewed research architectures into an autonomous real-time control loop:
 
@@ -393,6 +394,25 @@ To rigorously isolate the impact of proactive forecasting, quota borrowing, and 
 ## 9. Engineering Challenges & Lessons Learned
 
 Every real-world failure, architectural trade-off, and live-cluster bug discovered across both the 3-node and 6-node HA Cilium eBPF clusters—including exact OLS multicollinearity (`traffic_slope = current - lag_1m` fixed via `Ridge`), 1-pod CPU throttling bias, the `6134.7%` drift explosion, `loadgenerator` wake-up bug, `03-configmap.yaml` Base64 truncation, `cAdvisor` vs. Gateway metrics discovery, and Docker build-context bloat (`228 MB -> 33 KB`)—is documented in detail in **[docs/CHALLENGES_AND_LESSONS.md](docs/CHALLENGES_AND_LESSONS.md)**.
+
+---
+
+## Citation
+
+If you use this codebase, benchmark methodology, or architecture in your research or engineering work, please cite our published preprint ([DOI: 10.5281/zenodo.25698335](https://doi.org/10.5281/zenodo.25698335)):
+
+```bibtex
+@misc{ghasri2026proactivesmarthpa,
+  author       = {Ghasri, Masih},
+  title        = {Proactive Smart HPA: Synthesizing Exogenous Workload Forecasting, Adaptive Quota Borrowing, and Closed-Loop MLOps for Kubernetes Microservice Autoscaling},
+  year         = {2026},
+  month        = dec,
+  publisher    = {Zenodo},
+  version      = {1.0.0},
+  doi          = {10.5281/zenodo.25698335},
+  url          = {https://doi.org/10.5281/zenodo.25698335}
+}
+```
 
 ---
 
